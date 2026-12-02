@@ -93,34 +93,51 @@ export default async function plugin(bb: BbPluginApi) {
     id: "claude",
     displayName: `Claude (${model})`,
     complete: async (prompt, { signal }) => {
-      const result = await run(
-        claudePath,
-        [
-          "--print",
-          "--model",
-          model,
-          "--effort",
-          "low",
-          "--tools",
-          "",
-          "--strict-mcp-config",
-          "--disable-slash-commands",
-          "--no-session-persistence",
-          "--setting-sources",
-          "",
-          "--system-prompt",
-          SYSTEM_PROMPT,
-        ],
-        { env: environment(), input: prompt, signal },
-      );
-      const text = result.stdout.trim();
-      if (result.code !== 0 || text === "") {
-        const detail = (result.stderr.trim() || text).slice(0, 300);
-        throw new Error(
-          `claude exited with code ${result.code}${detail ? `: ${detail}` : ""}`,
+      const startedAt = Date.now();
+      try {
+        const result = await run(
+          claudePath,
+          [
+            "--print",
+            "--model",
+            model,
+            "--effort",
+            "low",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--setting-sources",
+            "",
+            "--system-prompt",
+            SYSTEM_PROMPT,
+          ],
+          { env: environment(), input: prompt, signal },
         );
+        const text = result.stdout.trim();
+        if (result.code !== 0 || text === "") {
+          const detail = (result.stderr.trim() || text).slice(0, 300);
+          throw new Error(
+            `claude exited with code ${result.code}${detail ? `: ${detail}` : ""}`,
+          );
+        }
+        return text;
+      } catch (error) {
+        // bb records AI service failures only in the server log; repeat them
+        // here so they show in `bb plugin logs claude-titles`.
+        const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
+        if (signal.aborted) {
+          bb.log.info(
+            `request stopped after ${seconds}s: bb stopped waiting (timeout or cancel)`,
+          );
+        } else {
+          bb.log.warn(
+            `request failed after ${seconds}s: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+        throw error;
       }
-      return text;
     },
     status: async () => {
       try {
