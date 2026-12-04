@@ -1,12 +1,11 @@
 {
   "name": "bb-plugin-claude-titles",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Have a Claude model write bb thread titles and commit messages through Claude Code.",
   "keywords": [
     "bb-plugin",
     "claude",
     "claude-code",
-    "anthropic",
     "thread-titles",
     "commit-messages",
     "ai-service"
@@ -28,7 +27,7 @@
   },
   "bb": {
     "name": "Claude Titles",
-    "description": "Have a Claude model name your threads and write your commit messages, using the Claude Code login on your bb server.",
+    "description": "Have a Claude model name your threads and write your commit messages through Claude Code on your bb server.",
     "branding": {
       "icon": "EditFile"
     },
@@ -36,7 +35,11 @@
     "skills": []
   },
   "bbMarketplace": {
-    "category": "agents-and-providers"
+    "category": "agents-and-providers",
+    "screenshots": [
+      "./screenshots/ai-services.png",
+      "./screenshots/settings.png"
+    ]
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

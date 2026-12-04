@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 - 2026-12-04
+
+- README and marketplace listing in the shared plugin schema; screenshots of
+  Settings → AI services and the plugin settings.
+
 ## 0.2.0 - 2026-12-02
 
 - Require bb 0.51 and `@get-bb/plugin-sdk` 0.6.216.

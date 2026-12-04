@@ -1,74 +1,110 @@
-# bb-plugin-claude-titles
+# Claude Titles
 
-A [bb](https://getbb.app) plugin that registers an AI service bb can use for
-thread titles and commit messages. Each request runs Claude Code once
-(`claude --print`) on the bb server machine and returns the reply of the Claude
-model you choose (Claude Sonnet 5.5 by default).
+Have a Claude model name your threads and write your commit messages through Claude Code on your bb server.
+
+![The Claude service from this plugin selected for thread titles in Settings → AI services](screenshots/ai-services.png)
+
+The plugin adds an AI service, "Claude (<model>)", that bb can use for thread
+titles and commit messages. bb sends its own prompts to it, and the Claude
+model you set (Claude Sonnet 5.5 by default) writes the answer through the
+Claude Code CLI on the machine that runs your bb server.
+
+## What you get
+
+- **A new AI service:** "Claude (claude-sonnet-5-5)" in Settings → AI
+  services, for thread titles, commit messages, or both.
+- **Your own Claude account:** requests use the server's Claude Code login,
+  or a route such as bb's Account Pooler.
+- **Any Claude model:** set the model id in the plugin settings.
+- **Readiness check:** the AI services page shows the service as not ready
+  when the `claude` command cannot be found.
+- **Failures in the plugin log:** failed requests and requests bb stopped
+  waiting for show in `bb plugin logs claude-titles`.
 
 ## Requirements
 
-- bb 0.51 or later.
-- [Claude Code](https://github.com/anthropics/claude-code) installed
-  on the machine that runs the bb server, and signed in to a Claude account or
-  configured with an API key. Every title and commit message is one Claude
-  request and counts against that account's usage or API bill.
-- Instead of the machine's own login, requests can go through a Base URL and
-  auth token, such as bb's Account Pooler route.
+- bb ≥ 0.51.
+- The Claude Code CLI (`claude`) installed on the bb server machine, signed in
+  to a Claude account or configured with an Anthropic API key. Claude Code is
+  a separate install.
+- Every title and commit message is one Claude request and counts against
+  that account's usage or API bill.
+- Optional: a Base URL and auth token for another route that serves Claude
+  Code, such as bb's Account Pooler.
 
-## Install and select
+## Install
 
-```sh
-bb plugin install claude-titles   # from the bb-community catalog, once listed
-# or: bb plugin install git:https://github.com/erikmay/bb-plugin-claude-titles.git
-bb settings ai-services set thread-title claude --plugin claude-titles
-bb settings ai-services set commit-message claude --plugin claude-titles
-bb settings ai-services test thread-title
-```
+From the bb marketplace (bb-community):
 
-Or pick **Claude** in Settings → AI services. With a task set to Automatic, bb
-uses the first ready service, starting with bb cloud.
+    bb plugin install claude-titles
+
+Or straight from GitHub:
+
+    bb plugin install git:https://github.com/erikmay/bb-plugin-claude-titles.git
+
+Then pick "Claude (claude-sonnet-5-5)" for Thread titles and Commit messages
+in Settings → AI services, or from the CLI:
+
+    bb settings ai-services set thread-title claude --plugin claude-titles
+    bb settings ai-services set commit-message claude --plugin claude-titles
+    bb settings ai-services test thread-title
+
+With a task set to Automatic, bb uses the first ready service, starting with
+bb cloud.
 
 ## Settings
 
-| Setting | Default | Purpose |
-|---|---|---|
+![The plugin's settings page with the auth token stored as a secret](screenshots/settings.png)
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
 | `model` | `claude-sonnet-5-5` | Claude model id passed to `claude --model` |
 | `claudePath` | `claude` | The Claude Code executable on the bb server machine |
 | `baseUrl` | empty | Optional `ANTHROPIC_BASE_URL`, such as the Account Pooler route; empty uses the machine's own Claude login |
-| `authToken` | empty | Optional `ANTHROPIC_AUTH_TOKEN` for the base URL (stored as a bb secret) |
+| `authToken` | – | Optional `ANTHROPIC_AUTH_TOKEN` for that base URL (secret) |
 
-```sh
-bb plugin config claude-titles set model claude-haiku-5-5
-bb plugin reload claude-titles
-```
+    bb plugin config claude-titles set model claude-haiku-5-5
+    bb plugin reload claude-titles
 
-The plugin reads its settings when it loads, so reload it after a change.
+Settings are read when the plugin loads; reload it after a change. The
+service name includes the model, so it changes after a reload.
 
 ## How it works
 
-Each request runs `claude --print` in a temporary directory with no tools, no
-MCP servers, no slash commands, no project or user settings, no saved session
-and low effort, passes bb's prompt on stdin and returns the trimmed reply.
-Variables of a surrounding Claude Code session (such as `CLAUDECODE`) are
-removed so the run is independent.
+Each request runs `claude --print` once, in a temporary directory, with no
+tools, no MCP servers, no slash commands, no project or user settings, no
+saved session and low effort. bb's prompt goes in on stdin, and the trimmed
+reply comes back as the title or commit message. An empty reply or a non-zero
+exit counts as a failure.
+
+Variables of a surrounding Claude Code session (such as `CLAUDECODE` and
+`CLAUDE_CODE_SESSION_ID`) are removed, so the run is independent of any
+session bb itself runs in. When set, `baseUrl` and `authToken` are passed as
+`ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN`.
 
 bb waits eight seconds for a title or commit message and drops a slower
-answer. Failed requests and requests bb stopped waiting for are written to the
-plugin log:
+answer. bb records failed AI service requests only in its server log, so the
+plugin writes them to its own log too:
 
-```sh
-bb plugin logs claude-titles
-```
+    bb plugin logs claude-titles
+
+## Notes
+
+- Built on bb's experimental AI services API, which may change.
+- The readiness check runs `claude --version`; it does not check the login.
+  Use `bb settings ai-services test thread-title` to try a real request.
 
 ## Development
 
-```sh
-npm install
-npm run typecheck && npm test   # fake plugin host + stand-in claude executable
-npm run build                   # bb plugin build
-bb plugin install .             # or: bb plugin reload claude-titles
-```
+    npm install
+    npm run typecheck
+    npm test
+    bb plugin build
+    bb plugin install . --yes
+
+`npm test` runs the plugin against the SDK's fake plugin host with a stand-in
+`claude` executable.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT © Erik May
