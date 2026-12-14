@@ -23,7 +23,7 @@ Claude Code CLI on the machine that runs your bb server.
 
 ## Requirements
 
-- bb ≥ 0.51.
+- bb ≥ 0.52.
 - The Claude Code CLI (`claude`) installed on the bb server machine, signed in
   to a Claude account or configured with an Anthropic API key. Claude Code is
   a separate install.

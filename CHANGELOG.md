@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Requires bb ≥ 0.52 (plugin SDK ≥ 0.6.255); built against plugin SDK 0.6.321.
+
 ## 0.2.1 - 2026-12-04
 
 - README and marketplace listing in the shared plugin schema; screenshots of
