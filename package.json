@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-claude-titles",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Have a Claude model write bb thread titles and commit messages through Claude Code.",
   "keywords": [
     "bb-plugin",
