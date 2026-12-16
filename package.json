@@ -3,48 +3,31 @@
   "version": "0.2.2",
   "description": "Have a Claude model write bb thread titles and commit messages through Claude Code.",
   "keywords": [
+    "ai-service",
     "bb-plugin",
     "claude",
     "claude-code",
-    "thread-titles",
     "commit-messages",
-    "ai-service"
+    "thread-titles"
   ],
   "homepage": "https://github.com/erikmay/bb-plugin-claude-titles",
   "bugs": {
     "url": "https://github.com/erikmay/bb-plugin-claude-titles/issues"
   },
+  "license": "MIT",
+  "author": "Erik May (https://github.com/erikmay)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/erikmay/bb-plugin-claude-titles.git"
   },
-  "license": "MIT",
-  "author": "Erik May (https://github.com/erikmay)",
   "type": "module",
-  "engines": {
-    "bb": ">=0.52",
-    "bbPluginSdk": ">=0.6.255"
-  },
-  "bb": {
-    "name": "Claude Titles",
-    "description": "Have a Claude model name your threads and write your commit messages through Claude Code on your bb server.",
-    "branding": {
-      "icon": "EditFile"
-    },
-    "server": "./server.ts",
-    "skills": []
-  },
-  "bbMarketplace": {
-    "category": "agents-and-providers",
-    "screenshots": [
-      "./screenshots/ai-services.png",
-      "./screenshots/settings.png"
-    ]
-  },
   "scripts": {
-    "typecheck": "tsc --noEmit -p .",
+    "check": "vp check --deny-warnings && vp test && node scripts/release-version.ts --check",
+    "format": "vp fmt",
+    "test": "vp test",
+    "typecheck": "tsc --noEmit",
     "build": "bb plugin build",
-    "test": "vitest run"
+    "types": "bb plugin types"
   },
   "devDependencies": {
     "@get-bb/plugin-sdk": "0.6.321",
@@ -70,8 +53,31 @@
     "hono": "^4.11.9",
     "sonner": "^1.7.4",
     "tailwind-merge": "^3.7.0",
-    "typescript": "^5.7.0",
+    "typescript": "^7.0.2",
     "vaul": "^1.1.2",
-    "vitest": "^4.1.12"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "bb": ">=0.52",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "bb": {
+    "name": "Claude Titles",
+    "description": "Have a Claude model name your threads and write your commit messages through Claude Code on your bb server.",
+    "branding": {
+      "icon": "EditFile"
+    },
+    "server": "./server.ts",
+    "skills": []
+  },
+  "bbMarketplace": {
+    "category": "agents-and-providers",
+    "screenshots": [
+      "./screenshots/ai-services.png",
+      "./screenshots/settings.png"
+    ]
   }
 }

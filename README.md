@@ -56,12 +56,12 @@ bb cloud.
 
 ![The plugin's settings page with the auth token stored as a secret](screenshots/settings.png)
 
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `model` | `claude-sonnet-5-5` | Claude model id passed to `claude --model` |
-| `claudePath` | `claude` | The Claude Code executable on the bb server machine |
-| `baseUrl` | empty | Optional `ANTHROPIC_BASE_URL`, such as the Account Pooler route; empty uses the machine's own Claude login |
-| `authToken` | – | Optional `ANTHROPIC_AUTH_TOKEN` for that base URL (secret) |
+| Setting      | Default             | Meaning                                                                                                    |
+| ------------ | ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `model`      | `claude-sonnet-5-5` | Claude model id passed to `claude --model`                                                                 |
+| `claudePath` | `claude`            | The Claude Code executable on the bb server machine                                                        |
+| `baseUrl`    | empty               | Optional `ANTHROPIC_BASE_URL`, such as the Account Pooler route; empty uses the machine's own Claude login |
+| `authToken`  | –                   | Optional `ANTHROPIC_AUTH_TOKEN` for that base URL (secret)                                                 |
 
     bb plugin config claude-titles set model claude-haiku-5-5
     bb plugin reload claude-titles
@@ -96,13 +96,12 @@ plugin writes them to its own log too:
 
 ## Development
 
-    npm install
-    npm run typecheck
-    npm test
-    bb plugin build
+    pnpm install
+    pnpm check
+    pnpm build
     bb plugin install . --yes
 
-`npm test` runs the plugin against the SDK's fake plugin host with a stand-in
+`pnpm test` runs the plugin against the SDK's fake plugin host with a stand-in
 `claude` executable.
 
 ## License

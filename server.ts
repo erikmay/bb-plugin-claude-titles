@@ -1,9 +1,8 @@
-import { spawn } from "node:child_process";
-import { tmpdir } from "node:os";
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import { spawn } from "node:child_process"
+import { tmpdir } from "node:os"
+import type { BbPluginApi } from "@get-bb/plugin-sdk"
 
-const SYSTEM_PROMPT =
-  "Follow the user's instructions exactly and reply with only the requested text.";
+const SYSTEM_PROMPT = "Follow the user's instructions exactly and reply with only the requested text."
 
 // Variables a parent Claude Code session sets; a nested one-shot run must not
 // inherit them.
@@ -14,40 +13,40 @@ const INHERITED_SESSION_VARIABLES = [
   "CLAUDE_CODE_CHILD_SESSION",
   "CLAUDE_CODE_SESSION_ID",
   "CLAUDE_CODE_MESSAGING_SOCKET",
-  "CLAUDE_CODE_MESSAGING_TOKEN",
-];
+  "CLAUDE_CODE_MESSAGING_TOKEN"
+]
 
 interface RunResult {
-  code: number | null;
-  stdout: string;
-  stderr: string;
+  code: number | null
+  stdout: string
+  stderr: string
 }
 
 function run(
   command: string,
   args: readonly string[],
-  options: { env: NodeJS.ProcessEnv; input?: string; signal?: AbortSignal },
+  options: { env: NodeJS.ProcessEnv; input?: string; signal?: AbortSignal }
 ): Promise<RunResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd: tmpdir(),
       env: options.env,
       signal: options.signal,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    let stdout = "";
-    let stderr = "";
+      stdio: ["pipe", "pipe", "pipe"]
+    })
+    let stdout = ""
+    let stderr = ""
     child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
-      stdout += chunk;
-    });
+      stdout += chunk
+    })
     child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
-      stderr += chunk;
-    });
-    child.on("error", reject);
-    child.on("close", (code) => resolve({ code, stdout, stderr }));
-    child.stdin.on("error", () => {});
-    child.stdin.end(options.input ?? "");
-  });
+      stderr += chunk
+    })
+    child.on("error", reject)
+    child.on("close", (code) => resolve({ code, stdout, stderr }))
+    child.stdin.on("error", () => {})
+    child.stdin.end(options.input ?? "")
+  })
 }
 
 export default async function plugin(bb: BbPluginApi) {
@@ -56,44 +55,43 @@ export default async function plugin(bb: BbPluginApi) {
       type: "string",
       label: "Model",
       description: "Claude model id used for titles and commit messages.",
-      default: "claude-sonnet-5-5",
+      default: "claude-sonnet-5-5"
     },
     claudePath: {
       type: "string",
       label: "Claude Code command",
       description: "The claude executable on the bb server machine.",
-      default: "claude",
+      default: "claude"
     },
     baseUrl: {
       type: "string",
       label: "Base URL",
       description:
         "Optional ANTHROPIC_BASE_URL for the claude command, such as the Account Pooler route. Empty uses the machine's own Claude login.",
-      default: "",
+      default: ""
     },
     authToken: {
       type: "string",
       label: "Auth token",
-      description:
-        "Optional ANTHROPIC_AUTH_TOKEN sent to the base URL, such as an Account Pooler machine token.",
-      secret: true,
-    },
-  });
-  const { model, claudePath, baseUrl, authToken } = await settings.get();
+      description: "Optional ANTHROPIC_AUTH_TOKEN sent to the base URL, such as an Account Pooler machine token.",
+      secret: true
+    }
+  })
+  const { model, claudePath, baseUrl, authToken } = await settings.get()
 
   function environment(): NodeJS.ProcessEnv {
-    const env: NodeJS.ProcessEnv = { ...process.env };
-    for (const name of INHERITED_SESSION_VARIABLES) delete env[name];
-    if (baseUrl) env.ANTHROPIC_BASE_URL = baseUrl;
-    if (authToken) env.ANTHROPIC_AUTH_TOKEN = authToken;
-    return env;
+    const env: NodeJS.ProcessEnv = { ...process.env }
+    for (const name of INHERITED_SESSION_VARIABLES) delete env[name]
+    if (baseUrl) env.ANTHROPIC_BASE_URL = baseUrl
+    if (authToken) env.ANTHROPIC_AUTH_TOKEN = authToken
+    return env
   }
 
   bb.experimental_aiServices.register({
     id: "claude",
     displayName: `Claude (${model})`,
     complete: async (prompt, { signal }) => {
-      const startedAt = Date.now();
+      const startedAt = Date.now()
       try {
         const result = await run(
           claudePath,
@@ -111,50 +109,44 @@ export default async function plugin(bb: BbPluginApi) {
             "--setting-sources",
             "",
             "--system-prompt",
-            SYSTEM_PROMPT,
+            SYSTEM_PROMPT
           ],
-          { env: environment(), input: prompt, signal },
-        );
-        const text = result.stdout.trim();
+          { env: environment(), input: prompt, signal }
+        )
+        const text = result.stdout.trim()
         if (result.code !== 0 || text === "") {
-          const detail = (result.stderr.trim() || text).slice(0, 300);
-          throw new Error(
-            `claude exited with code ${result.code}${detail ? `: ${detail}` : ""}`,
-          );
+          const detail = (result.stderr.trim() || text).slice(0, 300)
+          throw new Error(`claude exited with code ${result.code}${detail ? `: ${detail}` : ""}`)
         }
-        return text;
+        return text
       } catch (error) {
         // bb records AI service failures only in the server log; repeat them
         // here so they show in `bb plugin logs claude-titles`.
-        const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
+        const seconds = ((Date.now() - startedAt) / 1000).toFixed(1)
         if (signal.aborted) {
-          bb.log.info(
-            `request stopped after ${seconds}s: bb stopped waiting (timeout or cancel)`,
-          );
+          bb.log.info(`request stopped after ${seconds}s: bb stopped waiting (timeout or cancel)`)
         } else {
-          bb.log.warn(
-            `request failed after ${seconds}s: ${error instanceof Error ? error.message : String(error)}`,
-          );
+          bb.log.warn(`request failed after ${seconds}s: ${error instanceof Error ? error.message : String(error)}`)
         }
-        throw error;
+        throw error
       }
     },
     status: async () => {
       try {
         const result = await run(claudePath, ["--version"], {
           env: environment(),
-          signal: AbortSignal.timeout(5_000),
-        });
-        if (result.code === 0) return { ready: true };
-        return { ready: false, message: `${claudePath} --version failed` };
+          signal: AbortSignal.timeout(5_000)
+        })
+        if (result.code === 0) return { ready: true }
+        return { ready: false, message: `${claudePath} --version failed` }
       } catch {
         return {
           ready: false,
-          message: `Claude Code command "${claudePath}" was not found on the bb server`,
-        };
+          message: `Claude Code command "${claudePath}" was not found on the bb server`
+        }
       }
-    },
-  });
+    }
+  })
 
-  bb.log.info(`loaded; titles use ${model}`);
+  bb.log.info(`loaded; titles use ${model}`)
 }
